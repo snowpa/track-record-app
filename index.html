@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>陸上記録ノート</title>
+<meta name="description" content="短距離アスリートのための完全ローカル完結型 記録管理アプリ">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4f46e5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="陸上記録">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<!-- ライブラリ(すべてローカルの libs/ 配下に保存済み。CDNへのアクセスは不要) -->
+<script src="libs/tailwind.js"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'media',
+    theme: {
+      extend: {
+        colors: {
+          brand: {
+            50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+            400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+            800: '#3730a3', 900: '#312e81'
+          }
+        }
+      }
+    }
+  }
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 antialiased">
+
+<div id="app" class="mx-auto flex min-h-screen w-full max-w-md flex-col bg-slate-50 pb-24 shadow-xl dark:bg-slate-900">
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-20 flex items-center justify-between bg-brand-600 px-4 py-3 text-white shadow safe-top">
+    <h1 class="text-lg font-bold tracking-wide">🏃 陸上記録ノート</h1>
+    <span id="record-count-badge" class="rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold">0件</span>
+  </header>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-4 z-50 -translate-x-1/2 -translate-y-20 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white opacity-0 shadow-lg transition-all duration-300 dark:bg-slate-700"></div>
+
+  <!-- ============ タブ1: 記録入力 ============ -->
+  <section id="tab-input" class="tab-panel flex-1 space-y-5 px-4 py-5">
+    <h2 class="text-base font-bold text-slate-500 dark:text-slate-400">記録入力</h2>
+
+    <div id="next-competition-banner" class="hidden rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 dark:border-amber-600 dark:bg-amber-950">
+      <p class="text-xs font-bold text-amber-700 dark:text-amber-300">🏆 次の大会</p>
+      <p id="next-competition-text" class="text-base font-extrabold text-amber-800 dark:text-amber-200"></p>
+    </div>
+
+    <div id="edit-mode-banner" class="hidden flex items-center justify-between rounded-xl border-2 border-brand-500 bg-brand-50 px-4 py-3 dark:bg-brand-950">
+      <span class="text-sm font-bold text-brand-700 dark:text-brand-200">✏️ 記録を編集しています</span>
+      <button type="button" id="btn-cancel-edit" class="text-sm font-bold text-slate-500 underline dark:text-slate-400">キャンセル</button>
+    </div>
+
+    <form id="record-form" class="space-y-5">
+      <!-- 日付 -->
+      <div>
+        <label class="field-label" for="input-date">日付</label>
+        <input id="input-date" type="date" required
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+      </div>
+
+      <!-- 大会名 -->
+      <div>
+        <label class="field-label" for="input-meet">大会名（任意）</label>
+        <input id="input-meet" type="text" list="meet-datalist" autocomplete="off" placeholder="例: 県総体予選（練習なら空欄でOK）"
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        <datalist id="meet-datalist"></datalist>
+        <p class="mt-1 text-xs text-slate-400">「管理」タブで大会予定を登録しておくと、名前を選ぶだけで日付も自動入力されます。</p>
+      </div>
+
+      <!-- 大会記録サイトURL -->
+      <div>
+        <label class="field-label" for="input-result-url">記録サイトURL（任意）</label>
+        <input id="input-result-url" type="url" inputmode="url" autocomplete="off" placeholder="例: https://www.jaaf.or.jp/..."
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+      </div>
+
+      <!-- 種目 -->
+      <div>
+        <span class="field-label">種目</span>
+        <div id="input-event" class="segmented-group grid grid-cols-3 gap-2" data-required="true"></div>
+      </div>
+
+      <!-- レース種類 -->
+      <div>
+        <span class="field-label">レース種類</span>
+        <div id="input-racetype" class="segmented-group grid grid-cols-4 gap-2" data-required="true"></div>
+      </div>
+
+      <!-- 天候 -->
+      <div>
+        <span class="field-label">天候</span>
+        <div id="input-weather" class="segmented-group grid grid-cols-4 gap-2" data-required="true"></div>
+      </div>
+
+      <!-- タイム / 風速 -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="field-label" for="input-time">タイム（秒）</label>
+          <input id="input-time" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" placeholder="例: 11.25" required
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base tabular-nums shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        </div>
+        <div>
+          <label class="field-label" for="input-wind-magnitude">風速（m/s）</label>
+          <div id="input-wind-sign" class="mb-1.5 grid grid-cols-2 gap-1.5" data-required="true"></div>
+          <input id="input-wind-magnitude" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" placeholder="例: 1.2"
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base tabular-nums shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        </div>
+      </div>
+
+      <!-- 順位 -->
+      <div>
+        <label class="field-label" for="input-rank">順位（任意）</label>
+        <input id="input-rank" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="例: 1"
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base tabular-nums shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        <p class="mt-1 text-xs text-slate-400">決勝・タイムレースで1〜3位なら、一覧やグラフにメダルアイコン🥇🥈🥉が表示されます。</p>
+      </div>
+
+      <!-- コンディション -->
+      <div>
+        <span class="field-label">コンディション</span>
+        <div id="input-condition" class="grid grid-cols-3 gap-2" data-required="true"></div>
+      </div>
+
+      <!-- シューズ -->
+      <div>
+        <label class="field-label" for="input-shoe">シューズ</label>
+        <select id="input-shoe"
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+          <option value="">未選択</option>
+        </select>
+      </div>
+
+      <!-- メモ -->
+      <div>
+        <label class="field-label" for="input-memo">メモ</label>
+        <textarea id="input-memo" rows="3" placeholder="スタート反応・体調・課題など"
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800"></textarea>
+      </div>
+
+      <button type="submit" id="btn-submit-record"
+        class="w-full rounded-xl bg-brand-600 py-3.5 text-base font-bold text-white shadow-md shadow-brand-600/30 transition active:scale-[0.98] active:bg-brand-700">
+        記録を保存
+      </button>
+    </form>
+  </section>
+
+  <!-- ============ タブ2: 記録一覧 ============ -->
+  <section id="tab-list" class="tab-panel hidden flex-1 space-y-3 px-4 py-5">
+    <h2 class="text-base font-bold text-slate-500 dark:text-slate-400">記録一覧</h2>
+    <div id="records-list" class="space-y-3"></div>
+    <p id="records-empty" class="hidden py-16 text-center text-sm text-slate-400">まだ記録がありません。<br>「入力」タブから記録を追加しましょう。</p>
+  </section>
+
+  <!-- ============ タブ3: グラフ ============ -->
+  <section id="tab-chart" class="tab-panel hidden flex-1 space-y-5 px-4 py-5">
+    <h2 class="text-base font-bold text-slate-500 dark:text-slate-400">記録の推移</h2>
+
+    <!-- 種目フィルタ -->
+    <div>
+      <label class="field-label" for="chart-event-filter">種目で絞り込み</label>
+      <select id="chart-event-filter"
+        class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800"></select>
+    </div>
+
+    <!-- 目標タイム -->
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div class="mb-2 flex items-center justify-between">
+        <span class="field-label mb-0">🎯 目標タイム</span>
+        <span id="goal-diff" class="text-xs font-semibold text-slate-400"></span>
+      </div>
+      <div class="flex gap-2">
+        <input id="input-goal-time" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" placeholder="例: 10.80"
+          class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base tabular-nums shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        <button id="btn-save-goal" type="button"
+          class="shrink-0 rounded-xl bg-brand-600 px-5 text-base font-bold text-white shadow-md shadow-brand-600/30 transition active:scale-[0.98] active:bg-brand-700">保存</button>
+      </div>
+      <p class="mt-1 text-xs text-slate-400">種目ごとに設定できます。いつでも自由に変更できます。</p>
+      <p id="goal-forecast" class="mt-2 text-xs font-semibold text-teal-600 dark:text-teal-400"></p>
+      <p id="age-reference-text" class="mt-2 hidden text-xs text-slate-500 dark:text-slate-400"></p>
+    </div>
+
+    <!-- ライバル比較 -->
+    <div id="rival-compare-section" class="hidden">
+      <span class="field-label">🏃 ライバルと比較（タップでON/OFF）</span>
+      <div id="rival-toggles" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- 期間指定プリセット -->
+    <div>
+      <span class="field-label">期間指定</span>
+      <div id="chart-presets" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- 範囲選択スライダー -->
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div class="mb-3 flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <span id="range-label-start">--</span>
+        <span>〜</span>
+        <span id="range-label-end">--</span>
+      </div>
+      <div class="dual-range" id="dual-range">
+        <div class="dual-range-track"></div>
+        <div class="dual-range-fill" id="range-fill"></div>
+        <input type="range" id="range-min" min="0" max="100" value="0" step="1">
+        <input type="range" id="range-max" min="0" max="100" value="100" step="1">
+      </div>
+    </div>
+
+    <!-- グラフ本体 -->
+    <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div class="relative h-64 w-full">
+        <canvas id="record-chart"></canvas>
+      </div>
+      <p id="chart-empty" class="hidden py-12 text-center text-sm text-slate-400">この条件の記録がありません。</p>
+      <p id="chart-medal-caption" class="hidden mt-1 text-center text-xs text-slate-400">🥇🥈🥉 = 決勝・タイムレースでの順位</p>
+    </div>
+
+    <!-- 簡易サマリー -->
+    <div id="chart-stats" class="grid grid-cols-3 gap-2 text-center"></div>
+  </section>
+
+  <!-- ============ タブ4: 管理(シューズ / 大会予定) ============ -->
+  <section id="tab-manage" class="tab-panel hidden flex-1 space-y-5 px-4 py-5">
+    <h2 class="text-base font-bold text-slate-500 dark:text-slate-400">管理</h2>
+
+    <div class="flex gap-2">
+      <button type="button" data-subtab="manage-shoes" class="subtab-btn selected flex-1">👟 シューズ</button>
+      <button type="button" data-subtab="manage-competitions" class="subtab-btn flex-1">🏆 大会予定</button>
+      <button type="button" data-subtab="manage-rivals" class="subtab-btn flex-1">🏃 ライバル</button>
+    </div>
+
+    <!-- シューズ管理 -->
+    <div id="manage-shoes" class="subtab-panel space-y-5">
+      <form id="shoe-form" class="flex gap-2">
+        <input id="input-shoe-name" type="text" placeholder="シューズ名を入力（例: ヴェイパーフライ3）" required
+          class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        <button type="submit"
+          class="shrink-0 rounded-xl bg-brand-600 px-5 text-base font-bold text-white shadow-md shadow-brand-600/30 transition active:scale-[0.98] active:bg-brand-700">追加</button>
+      </form>
+
+      <div id="shoes-list" class="space-y-2"></div>
+      <p id="shoes-empty" class="hidden py-16 text-center text-sm text-slate-400">登録済みのシューズがありません。</p>
+    </div>
+
+    <!-- 大会予定管理 -->
+    <div id="manage-competitions" class="subtab-panel hidden space-y-5">
+      <form id="competition-form" class="space-y-3">
+        <div>
+          <label class="field-label" for="input-competition-date">日付</label>
+          <input id="input-competition-date" type="date" required
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        </div>
+        <div>
+          <label class="field-label" for="input-competition-name">大会名</label>
+          <input id="input-competition-name" type="text" placeholder="例: 県総体予選" required
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        </div>
+        <div>
+          <label class="field-label" for="input-competition-memo">会場・メモ（任意）</label>
+          <input id="input-competition-memo" type="text" placeholder="例: ○○競技場"
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        </div>
+        <button type="submit"
+          class="w-full rounded-xl bg-brand-600 py-3.5 text-base font-bold text-white shadow-md shadow-brand-600/30 transition active:scale-[0.98] active:bg-brand-700">大会予定を追加</button>
+      </form>
+
+      <div id="competitions-list" class="space-y-2"></div>
+      <p id="competitions-empty" class="hidden py-16 text-center text-sm text-slate-400">登録済みの大会予定がありません。</p>
+    </div>
+
+    <!-- ライバル管理 -->
+    <div id="manage-rivals" class="subtab-panel hidden space-y-5">
+      <div>
+        <form id="rival-form" class="flex gap-2">
+          <input id="input-rival-name" type="text" placeholder="ライバルの名前（例: 〇〇選手）" required
+            class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+          <button type="submit"
+            class="shrink-0 rounded-xl bg-brand-600 px-5 text-base font-bold text-white shadow-md shadow-brand-600/30 transition active:scale-[0.98] active:bg-brand-700">追加</button>
+        </form>
+        <p class="mt-1 text-xs text-slate-400">最大3人まで登録できます。グラフ画面でON/OFFして自分の記録と見比べられます。</p>
+      </div>
+
+      <div id="rivals-list" class="space-y-4"></div>
+      <p id="rivals-empty" class="hidden py-16 text-center text-sm text-slate-400">登録済みのライバルがいません。</p>
+    </div>
+  </section>
+
+  <!-- ============ タブ5: バックアップ ============ -->
+  <section id="tab-backup" class="tab-panel hidden flex-1 space-y-5 px-4 py-5">
+    <h2 class="text-base font-bold text-slate-500 dark:text-slate-400">バックアップ・復元</h2>
+
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <p class="mb-1 text-sm font-bold">現在のデータ</p>
+      <p id="backup-summary" class="text-sm text-slate-500 dark:text-slate-400">読み込み中...</p>
+    </div>
+
+    <!-- プロフィール(年代別参考データ表示に使用) -->
+    <div class="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <p class="mb-1 text-sm font-bold">🧑 プロフィール（任意）</p>
+      <p class="text-xs text-slate-400">グラフタブで、年代ごとの一般的な伸び幅と自分のペースを見比べる参考表示に使われます。目標到達予測の計算自体には使いません。入力しなくてもアプリは通常通り使えます。</p>
+      <div>
+        <label class="field-label" for="input-profile-birthdate">生年月日</label>
+        <input id="input-profile-birthdate" type="date"
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+      </div>
+      <div>
+        <span class="field-label">性別</span>
+        <div id="input-profile-sex" class="grid grid-cols-3 gap-2"></div>
+      </div>
+      <button id="btn-save-profile" type="button"
+        class="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white shadow active:scale-[0.98] active:bg-brand-700">プロフィールを保存</button>
+    </div>
+
+    <!-- データの保護状態 -->
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <p class="mb-1 text-sm font-bold">📦 データの保護</p>
+      <p id="storage-persist-status" class="text-xs text-slate-500 dark:text-slate-400">確認中...</p>
+    </div>
+
+    <!-- Google Drive 自動バックアップ -->
+    <div class="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <p class="mb-1 text-sm font-bold">☁️ Google Driveへの自動バックアップ</p>
+
+      <div id="drive-config-missing" class="hidden space-y-2">
+        <p class="text-xs text-amber-600 dark:text-amber-400">Google Drive連携には、ご自身のGoogle Cloud OAuthクライアントIDの設定が必要です。手順はREADMEをご覧ください。</p>
+        <input id="input-google-client-id" type="text" autocomplete="off" placeholder="OAuthクライアントID（xxxx.apps.googleusercontent.com）"
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-slate-600 dark:bg-slate-800 dark:focus:ring-brand-800">
+        <button id="btn-save-client-id" type="button"
+          class="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white shadow active:scale-[0.98] active:bg-brand-700">クライアントIDを保存</button>
+      </div>
+
+      <div id="drive-signed-out" class="hidden space-y-2">
+        <p class="text-xs text-slate-400">Googleアカウントと連携すると、アプリ起動時に自動でGoogle DriveへJSONバックアップを保存できます。</p>
+        <button id="btn-drive-connect" type="button"
+          class="w-full rounded-xl border-2 border-brand-600 py-3 text-sm font-bold text-brand-600 transition active:scale-[0.98] active:bg-brand-50 dark:active:bg-brand-950">Googleでログインして連携</button>
+        <button id="btn-drive-reset-client-id" type="button" class="text-xs font-semibold text-slate-400 underline">クライアントIDを変更する</button>
+      </div>
+
+      <div id="drive-signed-in" class="hidden space-y-2">
+        <p class="text-xs text-slate-500 dark:text-slate-400">連携アカウント: <span id="drive-account-email" class="font-semibold"></span></p>
+        <label class="flex items-center gap-2 text-sm">
+          <input id="input-drive-auto-backup" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+          起動時に自動でバックアップする
+        </label>
+        <p class="text-xs text-slate-400">最終バックアップ: <span id="drive-last-backup">まだありません</span></p>
+        <div class="flex gap-2">
+          <button id="btn-drive-backup-now" type="button"
+            class="flex-1 rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white shadow active:scale-[0.98] active:bg-brand-700">今すぐバックアップ</button>
+          <button id="btn-drive-disconnect" type="button"
+            class="rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-500 active:bg-slate-50 dark:border-slate-600 dark:text-slate-400 dark:active:bg-slate-700">連携解除</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-400">※初回のみGoogleへのログインが必要です。オフライン時や未連携時はスキップされます。</p>
+    </div>
+
+    <div class="space-y-2">
+      <p class="field-label">エクスポート</p>
+      <button id="btn-export"
+        class="w-full rounded-xl bg-brand-600 py-3.5 text-base font-bold text-white shadow-md shadow-brand-600/30 transition active:scale-[0.98] active:bg-brand-700">
+        📤 JSONファイルをエクスポート
+      </button>
+      <p class="text-xs text-slate-400">全シューズ・全記録を1つのJSONファイルとして保存します。機種変更やバックアップにご利用ください。</p>
+    </div>
+
+    <div class="space-y-2">
+      <p class="field-label">インポート（マージ）</p>
+      <input type="file" id="input-import-file" accept="application/json,.json" class="hidden">
+      <button id="btn-import"
+        class="w-full rounded-xl border-2 border-brand-600 py-3.5 text-base font-bold text-brand-600 transition active:scale-[0.98] active:bg-brand-50 dark:active:bg-brand-950">
+        📥 JSONファイルをインポート
+      </button>
+      <p class="text-xs text-slate-400">エクスポートしたJSONファイルを読み込み、既存データに追加します（同一内容の記録は重複登録されません）。</p>
+    </div>
+
+    <div class="space-y-2 border-t border-slate-200 pt-5 dark:border-slate-700">
+      <p class="field-label text-red-500">危険な操作</p>
+      <button id="btn-clear-all"
+        class="w-full rounded-xl border-2 border-red-400 py-3 text-sm font-bold text-red-500 transition active:scale-[0.98] active:bg-red-50 dark:active:bg-red-950">
+        🗑 全データを削除
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ ボトムナビゲーション ============ -->
+  <nav class="fixed inset-x-0 bottom-0 z-20 mx-auto flex w-full max-w-md items-stretch border-t border-slate-200 bg-white/95 backdrop-blur safe-bottom dark:border-slate-700 dark:bg-slate-800/95">
+    <button data-tab="tab-input" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-brand-600">
+      <span class="text-xl leading-none">📝</span>入力
+    </button>
+    <button data-tab="tab-list" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-slate-400">
+      <span class="text-xl leading-none">📋</span>一覧
+    </button>
+    <button data-tab="tab-chart" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-slate-400">
+      <span class="text-xl leading-none">📈</span>グラフ
+    </button>
+    <button data-tab="tab-manage" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-slate-400">
+      <span class="text-xl leading-none">🗂️</span>管理
+    </button>
+    <button data-tab="tab-backup" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-slate-400">
+      <span class="text-xl leading-none">⚙️</span>設定
+    </button>
+  </nav>
+
+</div>
+
+<script src="libs/dexie.min.js"></script>
+<script src="libs/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

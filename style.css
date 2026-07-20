@@ -1,0 +1,294 @@
+/* ==========================================================
+   陸上記録ノート - カスタムスタイル
+   (Tailwind でカバーしきれない部分のみ最小限に記述)
+   ========================================================== */
+
+html, body {
+  height: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* iPhone/Android のノッチ・ジェスチャーバー対応 */
+.safe-top {
+  padding-top: calc(0.75rem + env(safe-area-inset-top));
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+#app {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: rgb(100 116 139);
+  letter-spacing: 0.02em;
+}
+.dark .field-label {
+  color: rgb(148 163 184);
+}
+
+/* ---------- タブ表示切替 ---------- */
+.tab-panel.hidden {
+  display: none;
+}
+
+/* ---------- ボトムナビ ---------- */
+.nav-btn.active {
+  color: rgb(79 70 229);
+}
+.dark .nav-btn.active {
+  color: rgb(165 180 252);
+}
+.nav-btn {
+  transition: color 0.15s ease;
+}
+.nav-btn:active {
+  transform: scale(0.95);
+}
+
+/* ---------- セグメント選択ボタン (種目/レース種類/天候/コンディション) ---------- */
+.seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid rgb(203 213 225);
+  background: white;
+  padding: 0.6rem 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgb(71 85 105);
+  transition: all 0.12s ease;
+  line-height: 1.15;
+}
+.dark .seg-btn {
+  border-color: rgb(71 85 105);
+  background: rgb(30 41 59);
+  color: rgb(203 213 225);
+}
+.seg-btn .seg-icon {
+  font-size: 1.05rem;
+}
+.seg-btn.selected {
+  border-color: rgb(79 70 229);
+  background: rgb(79 70 229);
+  color: white;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+}
+.seg-btn:active {
+  transform: scale(0.96);
+}
+
+/* コンディションボタン専用の補足キャプション */
+.seg-btn .seg-caption {
+  font-size: 0.62rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+/* 風速の追い風/向かい風トグル(コンパクト版セグメントボタン) */
+.seg-btn-sm {
+  padding: 0.5rem 0.25rem;
+  font-size: 0.75rem;
+}
+
+/* ---------- トースト ---------- */
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- 記録カード ---------- */
+.record-card {
+  border-radius: 1rem;
+  border: 1px solid rgb(226 232 240);
+  background: white;
+  padding: 0.9rem 1rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.dark .record-card {
+  border-color: rgb(51 65 85);
+  background: rgb(30 41 59);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+/* ---------- 管理タブ: サブタブ切替(シューズ/大会予定) ---------- */
+.subtab-btn {
+  border-radius: 0.75rem;
+  border: 1.5px solid rgb(203 213 225);
+  background: white;
+  padding: 0.65rem 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: rgb(71 85 105);
+  transition: all 0.12s ease;
+  text-align: center;
+}
+.dark .subtab-btn {
+  border-color: rgb(71 85 105);
+  background: rgb(30 41 59);
+  color: rgb(203 213 225);
+}
+.subtab-btn.selected {
+  border-color: rgb(79 70 229);
+  background: rgb(79 70 229);
+  color: white;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+}
+.subtab-panel.hidden {
+  display: none;
+}
+
+/* ---------- シューズカード ---------- */
+.shoe-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 0.9rem;
+  border: 1px solid rgb(226 232 240);
+  background: white;
+  padding: 0.75rem 1rem;
+}
+.dark .shoe-card {
+  border-color: rgb(51 65 85);
+  background: rgb(30 41 59);
+}
+
+/* ---------- 期間プリセットボタン ---------- */
+.preset-btn {
+  border-radius: 9999px;
+  border: 1.5px solid rgb(203 213 225);
+  background: white;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgb(71 85 105);
+  transition: all 0.12s ease;
+}
+.dark .preset-btn {
+  border-color: rgb(71 85 105);
+  background: rgb(30 41 59);
+  color: rgb(203 213 225);
+}
+.preset-btn.selected {
+  border-color: rgb(79 70 229);
+  background: rgb(79 70 229);
+  color: white;
+}
+
+/* ---------- デュアルレンジスライダー (期間指定) ---------- */
+.dual-range {
+  position: relative;
+  height: 2.25rem;
+  width: 100%;
+}
+.dual-range-track {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 9999px;
+  background: rgb(226 232 240);
+}
+.dark .dual-range-track {
+  background: rgb(51 65 85);
+}
+.dual-range-fill {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 9999px;
+  background: rgb(79 70 229);
+}
+
+.dual-range input[type="range"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2.25rem;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.dual-range input[type="range"]::-webkit-slider-runnable-track {
+  -webkit-appearance: none;
+  background: transparent;
+  height: 2.25rem;
+}
+.dual-range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: 0;
+  border-radius: 9999px;
+  background: white;
+  border: 3px solid rgb(79 70 229);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  cursor: pointer;
+  position: relative;
+  top: calc(1.125rem - 0.675rem);
+}
+.dual-range input[type="range"]::-moz-range-track {
+  background: transparent;
+  height: 2.25rem;
+}
+.dual-range input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 9999px;
+  background: white;
+  border: 3px solid rgb(79 70 229);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  cursor: pointer;
+}
+
+/* ---------- 統計チップ (グラフタブ) ---------- */
+.stat-chip {
+  border-radius: 0.9rem;
+  border: 1px solid rgb(226 232 240);
+  background: white;
+  padding: 0.6rem 0.25rem;
+}
+.dark .stat-chip {
+  border-color: rgb(51 65 85);
+  background: rgb(30 41 59);
+}
+.stat-chip .stat-value {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: rgb(79 70 229);
+}
+.dark .stat-chip .stat-value {
+  color: rgb(165 180 252);
+}
+.stat-chip .stat-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: rgb(148 163 184);
+}

@@ -1,0 +1,10 @@
+# 個人の記録データ(バックアップJSON) - 公開リポジトリに含めない
+track-records_*.json
+*.backup.json
+
+# 削除できなかった不要な生成物
+libs/System.Drawing.Drawing2D.GraphicsPath
+
+# OS/エディタ
+.DS_Store
+Thumbs.db
