@@ -95,6 +95,50 @@ async function setProfile(key, value) {
   await db.profile.put({ key, value });
 }
 
+/* ---------- 画面の配色(ライト/ダーク) ---------- */
+/* この端末・ブラウザだけの表示設定なので、記録データとは別にlocalStorageで管理する
+   (index.html冒頭のインラインスクリプトが読み込み直後に同じキーを見て初期適用している)。 */
+const THEME_STORAGE_KEY = 'trackapp-theme';
+const THEME_OPTIONS = [
+  { value: 'auto', label: '自動' },
+  { value: 'light', label: 'ライト' },
+  { value: 'dark', label: 'ダーク' },
+];
+
+function getThemeMode() {
+  return localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
+}
+
+function isDarkModeActive() {
+  return document.documentElement.classList.contains('dark');
+}
+
+function applyThemeMode(mode) {
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark = mode === 'dark' || (mode === 'auto' && systemDark);
+  document.documentElement.classList.toggle('dark', isDark);
+}
+
+function setThemeMode(mode) {
+  localStorage.setItem(THEME_STORAGE_KEY, mode);
+  applyThemeMode(mode);
+  if (!document.getElementById('tab-chart').classList.contains('hidden')) renderChart();
+}
+
+function setupThemeToggle() {
+  const container = document.getElementById('theme-toggle');
+  container.innerHTML = THEME_OPTIONS.map((o) => `<button type="button" class="seg-btn" data-value="${o.value}">${o.label}</button>`).join('');
+  const current = getThemeMode();
+  container.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.classList.toggle('selected', btn.dataset.value === current);
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      setThemeMode(btn.dataset.value);
+    });
+  });
+}
+
 /* ---------- 共通ユーティリティ ---------- */
 function labelOf(list, value) {
   const item = list.find((i) => String(i.value) === String(value));
@@ -1198,7 +1242,7 @@ async function renderChart() {
     // 日付を基準日からの経過日数(数値)に変換し、線形スケールに載せることで
     // 記録間隔が実際の期間の長さどおりに(等間隔ではなく)表示されるようにする。
     const points = plotRecords.map((r) => ({ x: daysBetween(CHART_X_EPOCH, r.date), y: r.time }));
-    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const isDark = isDarkModeActive();
     const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(100,116,139,0.12)';
     const textColor = isDark ? '#cbd5e1' : '#475569';
     const dayToLabel = (value) => formatDateShort(addDaysToDateStr(CHART_X_EPOCH, Math.round(value)));
@@ -1387,6 +1431,8 @@ function renderChartStats(records) {
 }
 
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (getThemeMode() !== 'auto') return; // 手動でライト/ダークを固定している場合は端末の変化を無視する
+  applyThemeMode('auto');
   if (!document.getElementById('tab-chart').classList.contains('hidden')) renderChart();
 });
 
@@ -1971,6 +2017,7 @@ async function init() {
   initDualRangeListeners();
   initManageSubtabs();
   initProfileUI();
+  setupThemeToggle();
   attachDecimalSanitizer(document.getElementById('input-goal-time'));
   await populateShoeSelect();
   await populateMeetDatalist();

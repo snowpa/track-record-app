@@ -13,7 +13,7 @@
    インストールされず、ユーザーのブラウザに古い内容が残り続ける
    ("キャッシュが更新されない"問題の主因)。 */
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_NAME = `track-record-cache-${CACHE_VERSION}`;
 
 const ASSETS_TO_CACHE = [
